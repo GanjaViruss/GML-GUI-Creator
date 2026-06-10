@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GML GUI Creator — GameMaker draw_gui Generator — by GanjaViruss & Claude</title>
+<meta name="description" content="Visual draw_gui generator for GameMaker (GML). Place text, sprites, rectangles and lines on a virtual screen, drag them around, get ready-to-paste GameMaker Draw GUI code. Free, open source.">
+<style>
+  :root{
+    --bg:#141414; --panel:#1e1e1e; --panel2:#252525; --field:#181818;
+    --border:#333; --border2:#444; --txt:#d4d4d4; --muted:#777;
+    --accent:#00ff9d; --accent2:#00c478; --accent3:#00ff9d22;
+    --red:#ff5d5d; --yellow:#ffd166; --claude:#d97757; --blue:#5db0ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; padding:16px;}
+  .wrap{max-width:1180px; margin:0 auto;}
+  h1{text-align:center; color:var(--accent); font-size:22px; font-weight:800; margin-bottom:3px;}
+  .sub{text-align:center; color:var(--muted); font-size:13px; margin-bottom:4px;}
+  .sub code{color:var(--accent);}
+  .by{text-align:center; font-size:12px; color:var(--muted); margin-bottom:3px;}
+  .by a{color:var(--accent2); text-decoration:none;}
+  .by .claude{color:var(--claude); font-weight:600;}
+  .ai-badge{display:inline-block; margin:5px auto 0; padding:2px 10px; border:1px solid var(--claude); border-radius:20px; font-size:11px; color:var(--claude); letter-spacing:.3px;}
+  .badge-wrap{text-align:center; margin-bottom:16px;}
+
+  .main{display:flex; gap:16px; align-items:flex-start;}
+  .canvas-col{flex:1 1 58%; min-width:0;}
+  .panel-col{flex:1 1 42%; min-width:0; display:flex; flex-direction:column; gap:14px;}
+
+  .toolbar{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px;}
+  .tool{flex:1; min-width:64px; padding:10px 6px; border:1px solid var(--border2); border-radius:8px; background:var(--panel); color:var(--txt); font-size:12.5px; font-weight:700; cursor:pointer; transition:all .12s; text-align:center;}
+  .tool:hover{border-color:var(--accent2);}
+  .tool.active{background:var(--accent); color:#0a0a0a; border-color:var(--accent);}
+
+  .canvas-box{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:10px; position:relative;}
+  .cv-overlay{position:absolute; display:flex; gap:6px; z-index:5;}
+  .cv-tl{top:18px; left:18px;}
+  .cv-tr{top:18px; right:18px;}
+  .cv-btn{min-width:34px; height:34px; border-radius:8px; border:1px solid var(--border2); background:#000000bb; color:var(--txt); font-size:17px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px); padding:0;}
+  .cv-btn:hover{border-color:var(--accent); color:var(--accent);}
+  .cv-btn.on{background:var(--accent); color:#000; border-color:var(--accent);}
+  .cv-lock{min-width:auto; padding:0 12px; font-size:12px; gap:5px;}
+  canvas{width:100%; display:block; border-radius:8px; touch-action:none; cursor:crosshair; background:#0f0f0f;}
+  .canvas-hint{font-size:11.5px; color:var(--muted); text-align:center; margin-top:8px; line-height:1.5;}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px;}
+  .card h3{font-size:11px; text-transform:uppercase; letter-spacing:.7px; color:var(--muted); margin-bottom:12px; font-weight:700;}
+
+  .row{display:flex; align-items:center; gap:10px; margin-bottom:11px; flex-wrap:wrap;}
+  .row:last-child{margin-bottom:0;}
+  .row label{font-size:12.5px; min-width:62px; color:var(--txt);}
+  input[type=range]{flex:1; accent-color:var(--accent); height:4px; min-width:60px;}
+  input[type=number],input[type=text]{background:var(--field); color:var(--txt); border:1px solid var(--border2); border-radius:6px; padding:6px 8px; font-family:inherit; font-size:13px;}
+  input[type=number]{width:66px; text-align:center;}
+  input[type=color]{width:38px; height:30px; border:1px solid var(--border2); border-radius:6px; background:var(--field); cursor:pointer; padding:2px;}
+  select{background:var(--field); color:var(--txt); border:1px solid var(--border2); border-radius:6px; padding:6px 8px; font-family:inherit; font-size:13px; cursor:pointer;}
+  .val{font-family:Consolas,monospace; font-size:12px; color:var(--accent); min-width:48px; text-align:right;}
+  textarea.txt-in{width:100%; background:var(--field); color:var(--txt); border:1px solid var(--border2); border-radius:6px; padding:8px; font-family:inherit; font-size:13px; resize:vertical; min-height:46px;}
+
+  .toggle{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer; user-select:none;}
+  .toggle input{accent-color:var(--accent); width:15px; height:15px;}
+
+  .anchor-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; width:96px;}
+  .anchor-grid button{height:26px; border:1px solid var(--border2); border-radius:5px; background:var(--field); cursor:pointer; color:var(--muted); font-size:10px; padding:0;}
+  .anchor-grid button.on{background:var(--accent); border-color:var(--accent);}
+
+  .layers{display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto;}
+  .layer{display:flex; align-items:center; gap:9px; padding:7px 10px; background:var(--panel2); border:1px solid var(--border); border-radius:8px; cursor:pointer; transition:border-color .12s;}
+  .layer.active{border-color:var(--accent);}
+  .layer .ico{font-size:13px; width:18px; text-align:center;}
+  .layer .name{background:transparent; border:none; color:var(--txt); font-size:13px; font-weight:600; flex:1; padding:2px 4px; border-radius:4px; min-width:0;}
+  .layer .name:focus{background:var(--field); outline:1px solid var(--accent2);}
+  .layer .mini{background:transparent; border:none; color:var(--muted); cursor:pointer; font-size:14px; padding:0 3px;}
+  .layer .mini:hover{color:var(--accent);}
+  .layer .del:hover{color:var(--red);}
+
+  .btn{padding:9px 15px; font-size:13px; font-weight:700; border:none; border-radius:8px; cursor:pointer; transition:all .12s;}
+  .btn-primary{background:var(--accent); color:#0a0a0a;}
+  .btn-primary:hover{background:var(--accent2);}
+  .btn-ghost{background:transparent; color:var(--accent); border:1px solid var(--accent);}
+  .btn-ghost:hover{background:var(--accent3);}
+  .btn-row{display:flex; gap:8px; flex-wrap:wrap;}
+
+  .code-box{position:relative;}
+  textarea#out{width:100%; background:#0f0f0f; color:var(--txt); border:1px solid var(--border); border-radius:8px; padding:12px; font-family:Consolas,monospace; font-size:12px; line-height:1.55; resize:vertical; min-height:150px; white-space:pre;}
+  .copy-btn{position:absolute; top:10px; right:10px; padding:5px 12px; font-size:11px;}
+
+  .help{margin-top:20px;}
+  details{background:var(--panel); border:1px solid var(--border); border-radius:10px; margin-bottom:10px; overflow:hidden;}
+  summary{padding:13px 18px; cursor:pointer; font-size:13px; font-weight:700; color:var(--accent); list-style:none; display:flex; justify-content:space-between; align-items:center; user-select:none;}
+  summary::-webkit-details-marker{display:none;}
+  summary::after{content:"▸"; transition:transform .2s; color:var(--muted);}
+  details[open] summary::after{transform:rotate(90deg);}
+  details[open] summary{border-bottom:1px solid var(--border);}
+  .help-body{padding:16px 18px; font-size:13px; line-height:1.7; color:#bbb;}
+  .help-body b{color:var(--txt);}
+  .help-body code{background:#111; border:1px solid #333; border-radius:4px; padding:1px 6px; font-family:Consolas,monospace; font-size:12px; color:var(--accent);}
+
+  .footer{text-align:center; margin:22px 0 8px; font-size:12px; color:var(--muted);}
+  .footer a{color:var(--accent); text-decoration:none;}
+  .footer a:hover{text-decoration:underline;}
+  .gh-btn{display:inline-flex; align-items:center; gap:8px; padding:9px 18px; border:1px solid var(--border2); border-radius:9px; color:var(--txt); font-size:13px; font-weight:700; text-decoration:none; transition:all .15s; margin-bottom:14px;}
+  .gh-btn:hover{border-color:var(--accent); color:var(--accent); text-decoration:none;}
+  .gh-btn svg{width:17px; height:17px; fill:currentColor;}
+  .footer-links{margin-bottom:8px;}
+  .footer-meta{font-size:11.5px; color:var(--muted); line-height:1.7;}
+  .footer-meta .claude{color:var(--claude); font-weight:600;}
+
+  .sprite-lib{display:flex; flex-wrap:wrap; gap:8px; min-height:30px;}
+  .sprite-lib .empty{color:var(--muted); font-size:12px;}
+  .sprite-thumb{position:relative; width:66px; border:1px solid var(--border2); border-radius:8px; padding:5px; background:var(--panel2); cursor:grab; text-align:center; transition:border-color .12s;}
+  .sprite-thumb:hover{border-color:var(--accent2);}
+  .sprite-thumb.armed{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);}
+  .sprite-thumb img{width:100%; height:42px; object-fit:contain; image-rendering:pixelated; display:block; margin-bottom:4px; pointer-events:none;}
+  .sprite-thumb .sn{width:100%; background:transparent; border:none; color:var(--txt); font-size:10px; text-align:center; font-family:Consolas,monospace; padding:1px;}
+  .sprite-thumb .sn:focus{background:var(--field); outline:1px solid var(--accent2);}
+  .sprite-thumb .rm{position:absolute; top:-7px; right:-7px; width:18px; height:18px; border-radius:50%; background:var(--red); color:#fff; border:none; cursor:pointer; font-size:11px; line-height:1; display:flex; align-items:center; justify-content:center;}
+  .canvas-box.drop-hl{outline:2px dashed var(--accent); outline-offset:-2px;}
+
+  @media (max-width:820px){
+    .main{flex-direction:column;}
+    .canvas-col,.panel-col{flex:1 1 auto; width:100%;}
+    h1{font-size:19px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>GML GUI Creator</h1>
+  <div class="sub">Place elements on a virtual screen, drag them, get ready <code>Draw GUI</code> code for GameMaker</div>
+  <div class="by">by <a href="https://github.com/GanjaViruss" target="_blank">GanjaViruss</a> &amp; <span class="claude">Claude Opus 4.8 &amp; Sonnet 4.6</span></div>
+  <div class="badge-wrap"><span class="ai-badge">✦ Built with AI</span></div>
+
+  <div class="main">
+    <!-- CANVAS -->
+    <div class="canvas-col">
+      <div class="toolbar" id="toolbar">
+        <button class="tool active" data-tool="select">▦ Select</button>
+        <button class="tool" data-tool="text">T Text</button>
+        <button class="tool" data-tool="rect">▭ Rect</button>
+        <button class="tool" data-tool="sprite">🖼 Sprite</button>
+        <button class="tool" data-tool="line">╱ Line</button>
+        <button class="tool" data-tool="circle">◯ Circle</button>
+        <button class="tool" data-tool="healthbar">▤ HP bar</button>
+      </div>
+      <div class="canvas-box">
+        <div class="cv-overlay cv-tl">
+          <button class="cv-btn cv-lock on" id="lockBtn" title="Toggle edit mode (on phone: off = scroll page)">🔓 Edit</button>
+        </div>
+        <div class="cv-overlay cv-tr">
+          <button class="cv-btn" id="zoomInBtn" title="Zoom in">+</button>
+          <button class="cv-btn" id="zoomOutBtn" title="Zoom out">−</button>
+          <button class="cv-btn" id="fitBtn" title="Fit screen">⊙</button>
+        </div>
+        <canvas id="cv"></canvas>
+        <div class="canvas-hint">Pick a tool and click or <b>drag</b> on the screen to draw it · Select: drag = move, green corner handle = resize, arrow keys = nudge · Ctrl+Z undo · drag empty = pan, wheel/pinch = zoom</div>
+      </div>
+    </div>
+
+    <!-- PANEL -->
+    <div class="panel-col">
+
+      <div class="card">
+        <h3>Screen (GUI resolution)</h3>
+        <div class="row">
+          <label>Preset</label>
+          <select id="resPreset">
+            <option value="1920x1080">1920 × 1080</option>
+            <option value="1280x720">1280 × 720</option>
+            <option value="640x360" selected>640 × 360</option>
+            <option value="320x180">320 × 180</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Size</label>
+          <input type="number" id="screenW" value="640" min="16" max="8000">
+          <span style="color:var(--muted);">×</span>
+          <input type="number" id="screenH" value="360" min="16" max="8000">
+          <span style="font-size:11.5px;color:var(--muted);">px</span>
+        </div>
+        <div class="row" style="gap:12px;">
+          <label class="toggle"><input type="checkbox" id="gridSnap"> Snap to grid</label>
+          <select id="gridSize">
+            <option value="4">4 px</option>
+            <option value="8" selected>8 px</option>
+            <option value="16">16 px</option>
+            <option value="32">32 px</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="toggle" title="New elements automatically anchor to the nearest corner / edge / center of the screen, so the generated code scales with resolution"><input type="checkbox" id="autoAnchor" checked> Auto anchor on place <span style="color:var(--muted);font-size:11px;">(recommended)</span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Sprite library</h3>
+        <div class="sprite-lib" id="spriteLib"></div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-ghost" id="addSpritesBtn">📁 Add sprites</button>
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin-top:8px; line-height:1.5;">Drag a sprite onto the screen to place it (or tap it, then tap the screen). Name each one to match your GameMaker asset (e.g. <code style="color:var(--accent2)">spr_icon</code>).</div>
+      </div>
+
+      <div class="card">
+        <h3>Import existing code</h3>
+        <p style="font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.55;">Paste a Draw GUI snippet and the tool rebuilds it on the canvas. It works out positions by reading your code — including <code style="color:var(--accent2)">display_get_gui_*()</code> and your own <code style="color:var(--accent2)">var</code>s — so paste the variable definitions too, not just the draw line.</p>
+        <textarea class="txt-in" id="importIn" style="min-height:90px; font-family:Consolas,monospace; font-size:12px;" placeholder="Paste draw + the variables it uses, e.g.&#10;var _gui_w = display_get_gui_width();&#10;var _x = _gui_w/2 + 70;&#10;draw_sprite_stretched(s_bar, 0, _x, 100, 128, 64);"></textarea>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-ghost" id="importBtn">⬇ Import to canvas</button>
+          <button class="btn btn-ghost" id="importAppendBtn">＋ Append</button>
+          <button class="btn btn-ghost" id="importExampleBtn" title="Load a working example you can import">Example</button>
+        </div>
+        <div id="importStatus" style="font-size:11.5px; color:var(--accent2); margin-top:8px; display:none;"></div>
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer; font-size:12px; color:var(--accent2);">How import works (read me)</summary>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.6;">
+            <p><b>1. Add your sprites first.</b> Put any sprite the code draws into the library above, named exactly as in GameMaker (<code style="color:var(--accent2)">s_bar</code>). Then the preview shows the real image.</p>
+            <p style="margin-top:8px"><b>2. Paste the draw call + the variables it needs.</b> The tool can compute: numbers, <code>+ - * / ( )</code>, <code>display_get_gui_width()/height()</code>, <code>sprite_get_width()/height(spr)</code>, and any <code>var _x = …</code> you defined above the draw line.</p>
+            <p style="margin-top:8px"><b>What it can't read</b> (anything that only exists while the game runs): arrays like <code>player_weapon[…]</code>, function calls like <code>func_draw_bar()</code> / <code>string()</code>, enums like <code>WEAPON_ID.X</code>, and <code>global.</code> values. An element that uses those shows up <span style="color:var(--red)">red at 0,0</span> with the reason — replace the value with a number (or add the missing <code>var</code>) and re-import, or just drag it into place.</p>
+            <p style="margin-top:8px"><b>Supported draws:</b> draw_text, draw_text_transformed, draw_rectangle, draw_circle, draw_healthbar, draw_line(_width), draw_sprite, draw_sprite_ext, draw_sprite_stretched(_ext), draw_sprite_part(_ext). Text taken from a variable shows as <code>[expr]</code> — fix the wording after.</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" id="propsCard">
+        <h3>Element properties</h3>
+        <div id="props"><div style="color:var(--muted); font-size:12.5px;">No element selected. Pick a tool and click the screen to add one.</div></div>
+      </div>
+
+      <div class="card">
+        <h3>Elements</h3>
+        <div class="layers" id="layerList"></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-ghost" id="dupBtn">Duplicate</button>
+          <button class="btn btn-ghost" id="clearBtn">Clear all</button>
+          <button class="btn btn-ghost" id="resetBtn">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Generated Draw GUI code</h3>
+        <div class="code-box">
+          <button class="btn btn-primary copy-btn" id="copyBtn">Copy</button>
+          <textarea id="out" readonly></textarea>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="help">
+    <details>
+      <summary>How to use</summary>
+      <div class="help-body">
+        <p>Set your <b>GUI resolution</b> (the size you pass to <code>display_set_gui_size</code>, or your window size). Pick a tool, then <b>click or drag</b> on the screen to draw an element — drag while placing a Rect / Line / Circle / HP bar to set its size right away. Use the <b>Select</b> tool to move things, grab the green corner handle to resize, or nudge with arrow keys (Shift = 10 px).</p>
+        <p style="margin-top:10px"><b>Undo / redo:</b> <code>Ctrl+Z</code> / <code>Ctrl+Y</code>. Duplicate with <code>Ctrl+D</code>, delete with <code>Delete</code>.</p>
+        <p style="margin-top:10px"><b>Anchors</b> are the trick to clean GUI code: anchor an element to the center or a corner and the generated code uses <code>display_get_gui_width()</code> / <code>display_get_gui_height()</code> instead of hard-coded numbers — so it stays correct at any resolution. With <b>Auto anchor</b> on, new elements pick the nearest corner / edge / center automatically; the small green cross shows where the element is anchored.</p>
+        <p style="margin-top:10px">The generated code always ends with <code>draw_set_default()</code> so your font / color / alpha / alignment never leak into other draw events.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Sprite library &amp; importing your code</summary>
+      <div class="help-body">
+        <p><b>Sprite library:</b> add your sprites (PNG etc.), name them to match your GameMaker assets (<code>spr_icon</code>), then drag a thumbnail onto the screen — or tap it, then tap the screen on mobile. The generated <code>draw_sprite_ext</code> uses that exact name.</p>
+        <p style="margin-top:10px"><b>Import existing code:</b> paste your Draw GUI code and the tool rebuilds it on the canvas — texts, rectangles, sprites, lines, circles and healthbars, including alignment, colors, alpha and resolution-relative positions like <code>display_get_gui_width()/2</code>. If a sprite name from the code is in the library, its image shows up automatically. Positions that use your own variables can't be resolved and land at 0 — just drag them where they belong.</p>
+        <p style="margin-top:10px"><b>Hide / show:</b> the 👁 toggle in the Elements list hides an element from both the preview and the generated code — handy for trying variants.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="footer">
+    <a class="gh-btn" href="https://github.com/GanjaViruss/GML-GUI-Creator" target="_blank">
+      <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      View on GitHub
+    </a>
+    <div class="footer-links">
+      <a href="https://github.com/GanjaViruss" target="_blank">More tools</a>
+      &nbsp;·&nbsp; <a href="https://github.com/GanjaViruss/GML-Tools" target="_blank">part of GML Tools</a>
+      &nbsp;·&nbsp; MIT License
+    </div>
+    <div class="footer-meta">
+      by <a href="https://github.com/GanjaViruss" target="_blank">GanjaViruss</a> &amp; <span class="claude">Claude Opus 4.8 &amp; Sonnet 4.6</span>
+    </div>
+  </div>
+</div>
+<input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+<script>
+(function(){
+  "use strict";
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const $ = id=>document.getElementById(id);
+  const HKEY = 'gml_gui_creator_v1';
+
+  // ---- state ----
+  let screen = { w:640, h:360 };
+  let elements = [];
+  let selected = -1;
+  let tool = 'select';
+  let view = { panX:320, panY:180, zoom:1 };
+  let interactive = true;
+  let sprites = {};   // name -> Image (preview only)
+  let uid = 1;
+
+  const DEF = {
+    text:   ()=>({ type:'text', name:'text_'+uid, text:'New text', font:'', halign:0, valign:0, color:'#ffffff', alpha:1, scale:1, shadow:false, shadowColor:'#000000', anchorX:0, anchorY:0, x:0, y:0 }),
+    rect:   ()=>({ type:'rect', name:'rect_'+uid, w:160, h:48, color:'#000000', alpha:0.8, outline:false, anchorX:0, anchorY:0, x:0, y:0 }),
+    sprite: ()=>({ type:'sprite', name:'sprite_'+uid, spr:'spr_icon', spriteId:null, mode:'ext', frame:0, xscale:1, yscale:1, angle:0, w:64, h:64, sx:0, sy:0, sw:32, sh:32, color:'#ffffff', alpha:1, anchorX:0, anchorY:0, x:0, y:0 }),
+    line:   ()=>({ type:'line', name:'line_'+uid, dx:120, dy:0, width:2, color:'#ffffff', alpha:1, anchorX:0, anchorY:0, x:0, y:0 }),
+    circle: ()=>({ type:'circle', name:'circle_'+uid, r:32, color:'#ffffff', alpha:1, outline:false, anchorX:0, anchorY:0, x:0, y:0 }),
+    healthbar: ()=>({ type:'healthbar', name:'hpbar_'+uid, w:200, h:16, amount:75, backColor:'#000000', minColor:'#ff0000', maxColor:'#00ff00', dir:0, showBack:true, showBorder:true, alpha:1, anchorX:0, anchorY:0, x:0, y:0 })
+  };
+
+  // ---- undo / redo ----
+  let history=[], redoStack=[];
+  const snapshot=()=>JSON.parse(JSON.stringify({elements,selected}));
+  function pushHistory(){ history.push(snapshot()); if(history.length>60)history.shift(); redoStack=[]; }
+  function undo(){ if(!history.length)return; redoStack.push(snapshot()); const s=history.pop(); elements=s.elements; selected=s.selected; sync(); }
+  function redo(){ if(!redoStack.length)return; history.push(snapshot()); const s=redoStack.pop(); elements=s.elements; selected=s.selected; sync(); }
+
+  // ---- sizing ----
+  let W=0,H=0,dpr=1;
+  function resize(){
+    const cssW=cv.clientWidth, cssH=Math.round(cssW*0.62);
+    dpr=window.devicePixelRatio||1;
+    cv.width=Math.round(cssW*dpr); cv.height=Math.round(cssH*dpr);
+    cv.style.height=cssH+'px'; W=cssW; H=cssH;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw();
+  }
+  const g2sX=gx=>W/2+(gx-view.panX)*view.zoom;
+  const g2sY=gy=>H/2+(gy-view.panY)*view.zoom;
+  const s2gX=sx=>view.panX+(sx-W/2)/view.zoom;
+  const s2gY=sy=>view.panY+(sy-H/2)/view.zoom;
+
+  // anchor base position in GUI coords
+  function anchorBase(el){ return { x: el.anchorX*screen.w, y: el.anchorY*screen.h }; }
+  function elGuiPos(el){ const b=anchorBase(el); return { x:b.x+el.x, y:b.y+el.y }; }
+
+  // ---- drawing ----
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // screen rect
+    const x0=g2sX(0), y0=g2sY(0), x1=g2sX(screen.w), y1=g2sY(screen.h);
+    ctx.fillStyle='#0a0a0a'; ctx.fillRect(x0,y0,x1-x0,y1-y0);
+    // grid
+    if($('gridSnap').checked){
+      const g=+$('gridSize').value; const gs=g*view.zoom;
+      if(gs>4){
+        ctx.strokeStyle='#ffffff0a'; ctx.lineWidth=1;
+        for(let gx=0; gx<=screen.w; gx+=g){ const sx=g2sX(gx); ctx.beginPath(); ctx.moveTo(sx,y0); ctx.lineTo(sx,y1); ctx.stroke(); }
+        for(let gy=0; gy<=screen.h; gy+=g){ const sy=g2sY(gy); ctx.beginPath(); ctx.moveTo(x0,sy); ctx.lineTo(x1,sy); ctx.stroke(); }
+      }
+    }
+    // screen border
+    ctx.strokeStyle='#444'; ctx.lineWidth=1.5; ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+    // center guides
+    ctx.strokeStyle='#ffffff12'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(g2sX(screen.w/2),y0); ctx.lineTo(g2sX(screen.w/2),y1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0,g2sY(screen.h/2)); ctx.lineTo(x1,g2sY(screen.h/2)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    elements.forEach((el,i)=> drawEl(el, i===selected));
+
+    // resolution label
+    ctx.fillStyle='#555'; ctx.font='11px Consolas,monospace'; ctx.textAlign='left'; ctx.textBaseline='bottom';
+    ctx.fillText(screen.w+' x '+screen.h, x0+4, y0-4);
+  }
+
+  function drawEl(el, sel){
+    if(el.hidden){ return; }
+    const p=elGuiPos(el);
+    const sx=g2sX(p.x), sy=g2sY(p.y), z=view.zoom;
+    ctx.save();
+    if(el.type==='rect'){
+      ctx.globalAlpha=el.alpha;
+      const w=el.w*z, h=el.h*z;
+      if(el.outline){ ctx.strokeStyle=el.color; ctx.lineWidth=Math.max(1,1*z); ctx.strokeRect(sx,sy,w,h); }
+      else { ctx.fillStyle=el.color; ctx.fillRect(sx,sy,w,h); }
+      ctx.globalAlpha=1;
+      if(sel){ selBox(sx,sy,w,h); drawHandle(sx+w,sy+h); }
+    } else if(el.type==='text'){
+      const fs=Math.max(8, 16*el.scale*z);
+      ctx.font=fs+'px Segoe UI';
+      const lines=String(el.text).split('\n');
+      const lineH=fs*1.25;
+      let maxW=0; lines.forEach(l=>{ const w=ctx.measureText(l).width; if(w>maxW)maxW=w; });
+      const totalH=lines.length*lineH;
+      // top-left of text block depending on align
+      let bx=sx; if(el.halign===1) bx=sx-maxW/2; else if(el.halign===2) bx=sx-maxW;
+      let by=sy; if(el.valign===1) by=sy-totalH/2; else if(el.valign===2) by=sy-totalH;
+      ctx.textAlign = el.halign===1?'center':el.halign===2?'right':'left';
+      ctx.textBaseline='top';
+      ctx.globalAlpha=el.alpha;
+      if(el.shadow){ ctx.fillStyle=el.shadowColor||'#000000'; lines.forEach((l,li)=>ctx.fillText(l, sx+2*z, by+li*lineH+2*z)); }
+      ctx.fillStyle=el.color;
+      lines.forEach((l,li)=>ctx.fillText(l, sx, by+li*lineH));
+      ctx.globalAlpha=1;
+      // cache bounds in GUI units for hit testing
+      el._bb={x:p.x+(bx-sx)/z, y:p.y+(by-sy)/z, w:maxW/z, h:totalH/z};
+      if(sel) selBox(bx,by,maxW,totalH);
+    } else if(el.type==='sprite'){
+      const rec=el.spriteId?sprites[el.spriteId]:null; const img=rec?rec.img:null;
+      const mode=el.mode||'ext';
+      if(mode==='stretched'){
+        const w=el.w*z, h=el.h*z; ctx.globalAlpha=el.alpha;
+        if(img){ ctx.imageSmoothingEnabled=false; ctx.drawImage(img,sx,sy,w,h); }
+        else { ctx.strokeStyle='#5db0ff'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]); ctx.strokeRect(sx,sy,w,h); ctx.setLineDash([]); ctx.fillStyle='#5db0ff'; ctx.font='10px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(el.spr||'sprite', sx+w/2, sy+h/2); }
+        ctx.globalAlpha=1;
+        if(sel){ selBox(sx,sy,w,h); drawHandle(sx+w,sy+h); }
+      } else if(mode==='part'){
+        const w=el.sw*el.xscale*z, h=el.sh*el.yscale*z; ctx.globalAlpha=el.alpha;
+        if(img){ ctx.imageSmoothingEnabled=false; ctx.drawImage(img, el.sx,el.sy,el.sw,el.sh, sx,sy,w,h); }
+        else { ctx.strokeStyle='#5db0ff'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]); ctx.strokeRect(sx,sy,w,h); ctx.setLineDash([]); ctx.fillStyle='#5db0ff'; ctx.font='10px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(el.spr||'part', sx+w/2, sy+h/2); }
+        ctx.globalAlpha=1;
+        if(sel){ selBox(sx,sy,w,h); drawHandle(sx+w,sy+h); }
+      } else if(img){
+        ctx.globalAlpha=el.alpha;
+        const w=img.width*el.xscale*z, h=img.height*el.yscale*z;
+        ctx.translate(sx,sy); ctx.rotate(-el.angle*Math.PI/180); ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(img,-w/2,-h/2,w,h);
+        ctx.globalAlpha=1;
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        if(sel){ selBox(sx-w/2,sy-h/2,w,h); drawHandle(sx+w/2,sy+h/2); }
+      } else {
+        const w=64*el.xscale*z, h=64*el.yscale*z;
+        ctx.globalAlpha=el.alpha; ctx.strokeStyle='#5db0ff'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+        ctx.strokeRect(sx-w/2,sy-h/2,w,h);
+        ctx.setLineDash([]); ctx.fillStyle='#5db0ff'; ctx.font='10px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(el.spr||'sprite', sx, sy); ctx.globalAlpha=1;
+        if(sel){ selBox(sx-w/2,sy-h/2,w,h); drawHandle(sx+w/2,sy+h/2); }
+      }
+    } else if(el.type==='line'){
+      const ex=g2sX(p.x+el.dx), ey=g2sY(p.y+el.dy);
+      ctx.globalAlpha=el.alpha; ctx.strokeStyle=el.color; ctx.lineWidth=Math.max(1,el.width*z); ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+      ctx.lineCap='butt'; ctx.globalAlpha=1;
+      ctx.fillStyle=el.color; ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(ex,ey,3,0,Math.PI*2); ctx.fill();
+      if(sel){ ctx.strokeStyle='#fff'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(sx,sy,6,0,Math.PI*2); ctx.stroke(); ctx.beginPath(); ctx.arc(ex,ey,6,0,Math.PI*2); ctx.stroke(); }
+    } else if(el.type==='circle'){
+      const r=el.r*z;
+      ctx.globalAlpha=el.alpha;
+      ctx.beginPath(); ctx.arc(sx,sy,r,0,Math.PI*2);
+      if(el.outline){ ctx.strokeStyle=el.color; ctx.lineWidth=Math.max(1,1*z); ctx.stroke(); }
+      else { ctx.fillStyle=el.color; ctx.fill(); }
+      ctx.globalAlpha=1;
+      if(sel){ selBox(sx-r,sy-r,r*2,r*2); drawHandle(sx+r,sy); }
+    } else if(el.type==='healthbar'){
+      const w=el.w*z, h=el.h*z;
+      const amt=Math.max(0,Math.min(100,el.amount))/100;
+      ctx.globalAlpha=el.alpha;
+      if(el.showBack){ ctx.fillStyle=el.backColor; ctx.fillRect(sx,sy,w,h); }
+      // lerp min->max color by amount
+      const c1=hex2rgb(el.minColor), c2=hex2rgb(el.maxColor);
+      const fc='rgb('+Math.round(c1.r+(c2.r-c1.r)*amt)+','+Math.round(c1.g+(c2.g-c1.g)*amt)+','+Math.round(c1.b+(c2.b-c1.b)*amt)+')';
+      ctx.fillStyle=fc;
+      if(el.dir===1) ctx.fillRect(sx+w*(1-amt),sy,w*amt,h);
+      else if(el.dir===2) ctx.fillRect(sx,sy,w,h*amt);
+      else if(el.dir===3) ctx.fillRect(sx,sy+h*(1-amt),w,h*amt);
+      else ctx.fillRect(sx,sy,w*amt,h);
+      if(el.showBorder){ ctx.strokeStyle='#000000'; ctx.lineWidth=Math.max(1,1*z); ctx.strokeRect(sx,sy,w,h); }
+      ctx.globalAlpha=1;
+      if(sel){ selBox(sx,sy,w,h); drawHandle(sx+w,sy+h); }
+    }
+    ctx.restore();
+    if(el._error){
+      const b=elBounds(el); const bx=g2sX(b.x), by=g2sY(b.y), bw=b.w*view.zoom, bh=b.h*view.zoom;
+      ctx.strokeStyle='#ff5d5d'; ctx.lineWidth=2; ctx.setLineDash([4,3]); ctx.strokeRect(bx-1,by-1,bw+2,bh+2); ctx.setLineDash([]);
+      ctx.fillStyle='#ff5d5d'; ctx.font='bold 10px Segoe UI'; ctx.textAlign='left'; ctx.textBaseline='top';
+      ctx.fillText('⚠ '+el._error, bx, by+bh+3);
+    }
+    if(sel){
+      // anchor marker + leash
+      const b=anchorBase(el); const ax=g2sX(b.x), ay=g2sY(b.y);
+      if(Math.hypot(ax-sx,ay-sy)>4){
+        ctx.strokeStyle='#00ff9d55'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+        ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(sx,sy); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.strokeStyle='#00ff9d'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(ax-5,ay); ctx.lineTo(ax+5,ay); ctx.moveTo(ax,ay-5); ctx.lineTo(ax,ay+5); ctx.stroke();
+      // name label
+      ctx.fillStyle='#fff'; ctx.font='bold 11px Segoe UI'; ctx.textAlign='left'; ctx.textBaseline='bottom'; ctx.fillText(el.name, sx+8, sy-6);
+    }
+  }
+  function hex2rgb(hex){ hex=hex||'#ffffff'; return { r:parseInt(hex.slice(1,3),16)||0, g:parseInt(hex.slice(3,5),16)||0, b:parseInt(hex.slice(5,7),16)||0 }; }
+  function drawHandle(x,y){
+    ctx.fillStyle='#00ff9d'; ctx.strokeStyle='#0a0a0a'; ctx.lineWidth=1;
+    ctx.fillRect(x-4,y-4,8,8); ctx.strokeRect(x-4,y-4,8,8);
+  }
+  function selBox(x,y,w,h){
+    if(w<0){x+=w;w=-w;} if(h<0){y+=h;h=-h;}
+    ctx.strokeStyle='#00ff9d'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.strokeRect(x-3,y-3,w+6,h+6); ctx.setLineDash([]);
+  }
+
+  // ---- hit testing ----
+  function elBounds(el){
+    const p=elGuiPos(el); // gui coords
+    if(el.type==='rect'||el.type==='healthbar') return {x:p.x,y:p.y,w:el.w,h:el.h};
+    if(el.type==='text'){ if(el._bb) return el._bb; const tw=el.text.length*8*el.scale, th=16*el.scale; let x=p.x; if(el.halign===1)x-=tw/2; else if(el.halign===2)x-=tw; let y=p.y; if(el.valign===1)y-=th/2; else if(el.valign===2)y-=th; return {x,y,w:tw,h:th}; }
+    if(el.type==='sprite'){ const rec=el.spriteId?sprites[el.spriteId]:null; const img=rec?rec.img:null; const mode=el.mode||'ext';
+      if(mode==='stretched') return {x:p.x,y:p.y,w:el.w,h:el.h};
+      if(mode==='part') return {x:p.x,y:p.y,w:el.sw*el.xscale,h:el.sh*el.yscale};
+      const bw=(img?img.width:64)*el.xscale, bh=(img?img.height:64)*el.yscale; return {x:p.x-bw/2,y:p.y-bh/2,w:bw,h:bh}; }
+    if(el.type==='circle'){ return {x:p.x-el.r,y:p.y-el.r,w:el.r*2,h:el.r*2}; }
+    if(el.type==='line'){ return {x:Math.min(p.x,p.x+el.dx),y:Math.min(p.y,p.y+el.dy),w:Math.abs(el.dx)||8,h:Math.abs(el.dy)||8}; }
+    return {x:p.x,y:p.y,w:8,h:8};
+  }
+  function hitAt(gx,gy){
+    for(let i=elements.length-1;i>=0;i--){ if(elements[i].hidden)continue; const b=elBounds(elements[i]); const pad=6/view.zoom;
+      if(gx>=b.x-pad&&gx<=b.x+b.w+pad&&gy>=b.y-pad&&gy<=b.y+b.h+pad) return i; }
+    return -1;
+  }
+  // resize handle hit (for currently selected element)
+  function handleAt(gx,gy){
+    if(selected<0)return false; const el=elements[selected]; if(el.hidden)return false;
+    const p=elGuiPos(el); const tol=10/view.zoom; let hx=null,hy=null;
+    if(el.type==='rect'||el.type==='healthbar'){ hx=p.x+el.w; hy=p.y+el.h; }
+    else if(el.type==='sprite'){ const mode=el.mode||'ext'; if(mode==='stretched'){ hx=p.x+el.w; hy=p.y+el.h; } else if(mode==='part'){ hx=p.x+el.sw*el.xscale; hy=p.y+el.sh*el.yscale; } else { const rec=el.spriteId?sprites[el.spriteId]:null; const img=rec?rec.img:null; const bw=(img?img.width:64)*el.xscale, bh=(img?img.height:64)*el.yscale; hx=p.x+bw/2; hy=p.y+bh/2; } }
+    else if(el.type==='circle'){ hx=p.x+el.r; hy=p.y; }
+    else return false;
+    return Math.abs(gx-hx)<=tol && Math.abs(gy-hy)<=tol;
+  }
+
+  // ---- adding ----
+  function snap(v){ if(!$('gridSnap').checked) return Math.round(v); const g=+$('gridSize').value; return Math.round(v/g)*g; }
+  function nearestAnchor(gx,gy){
+    const ax = gx < screen.w/3 ? 0 : gx > screen.w*2/3 ? 1 : 0.5;
+    const ay = gy < screen.h/3 ? 0 : gy > screen.h*2/3 ? 1 : 0.5;
+    return {ax,ay};
+  }
+  function applyAutoAnchor(el, gx, gy){
+    if(!$('autoAnchor').checked) return;
+    const n=nearestAnchor(gx,gy);
+    el.anchorX=n.ax; el.anchorY=n.ay;
+    const b=anchorBase(el);
+    el.x=snap(gx-b.x); el.y=snap(gy-b.y);
+  }
+  function addElement(type, gx, gy){
+    pushHistory();
+    const el=DEF[type](); uid++;
+    el.x=snap(gx); el.y=snap(gy);
+    applyAutoAnchor(el, gx, gy);
+    elements.push(el); selected=elements.length-1;
+    sync();
+    return el;
+  }
+
+  // ---- pointer ----
+  const pointers=new Map();
+  let mode=null, downG=null, downS=null, moved=false, pinch=null, lineEnd=false, dragSnap=null;
+  function localPos(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+
+  cv.addEventListener('pointerdown', e=>{
+    if(!interactive) return;
+    cv.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){ startPinch(); mode=null; return; }
+    const pos=localPos(e); downS=pos; moved=false;
+    const gx=s2gX(pos.x), gy=s2gY(pos.y);
+    if(armedSprite){ placeSprite(armedSprite, gx, gy); armedSprite=null; renderSpriteLib(); return; }
+    if(tool!=='select'){
+      const el=addElement(tool, gx, gy);
+      if(tool==='rect'||tool==='healthbar'){ el.w=0; el.h=0; mode='create'; }
+      else if(tool==='line'){ el.dx=0; el.dy=0; mode='create'; }
+      else if(tool==='circle'){ el.r=0; mode='create'; }
+      else { mode='move'; }
+      downG={x:gx,y:gy}; sync(); return;
+    }
+    // select tool — resize handle first, then element, else pan
+    if(selected>=0 && handleAt(gx,gy)){ dragSnap=snapshot(); mode='resize'; downG={x:gx,y:gy}; return; }
+    const hit=hitAt(gx,gy);
+    if(hit>=0){ selected=hit; dragSnap=snapshot(); mode='move'; downG={x:gx,y:gy};
+      const el=elements[hit];
+      if(el.type==='line'){ const p=elGuiPos(el); const ex=p.x+el.dx, ey=p.y+el.dy; if(Math.hypot(gx-ex,gy-ey)*view.zoom<12){ lineEnd=true; } else lineEnd=false; }
+      sync();
+    } else { mode='pan'; }
+    draw();
+  });
+  cv.addEventListener('pointermove', e=>{
+    if(!interactive) return;
+    if(pointers.has(e.pointerId)) pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size>=2){ doPinch(); return; }
+    if(!mode) return;
+    const pos=localPos(e);
+    if(downS&&(Math.abs(pos.x-downS.x)>3||Math.abs(pos.y-downS.y)>3)) moved=true;
+    if(moved&&dragSnap){ history.push(dragSnap); if(history.length>60)history.shift(); redoStack=[]; dragSnap=null; }
+    if(mode==='pan'){ if(downS){ view.panX-=(pos.x-downS.x)/view.zoom; view.panY-=(pos.y-downS.y)/view.zoom; downS=pos; draw(); } return; }
+    const gx=s2gX(pos.x), gy=s2gY(pos.y);
+    if((mode==='create'||mode==='resize')&&selected>=0){
+      const el=elements[selected]; const p=elGuiPos(el);
+      if(el.type==='rect'||el.type==='healthbar'){ el.w=snap(gx-p.x); el.h=snap(gy-p.y); }
+      else if(el.type==='line'){ el.dx=snap(gx-p.x); el.dy=snap(gy-p.y); }
+      else if(el.type==='circle'){ el.r=Math.max(1,Math.round(Math.hypot(gx-p.x,gy-p.y))); }
+      else if(el.type==='sprite'){ const mode=el.mode||'ext'; if(mode==='stretched'){ el.w=Math.max(1,Math.round(gx-p.x)); el.h=Math.max(1,Math.round(gy-p.y)); } else if(mode==='part'){ const s=Math.max(0.05, Math.round(((gx-p.x)/el.sw)*100)/100); el.xscale=s; el.yscale=s; } else { const rec=el.spriteId?sprites[el.spriteId]:null; const bw=(rec?rec.img.width:64); const s=Math.max(0.05, Math.round(((gx-p.x)*2/bw)*100)/100); el.xscale=s; el.yscale=s; } }
+      sync(); return;
+    }
+    if(mode==='move'&&selected>=0){
+      const el=elements[selected]; delete el._error;
+      if(el.type==='line'&&lineEnd){ el.dx=snap(gx-elGuiPos(el).x); el.dy=snap(gy-elGuiPos(el).y); }
+      else { const b=anchorBase(el); el.x=snap(gx-b.x); el.y=snap(gy-b.y); }
+      sync();
+    }
+  });
+  function endP(e){
+    if(pointers.has(e.pointerId)) pointers.delete(e.pointerId);
+    if(pointers.size<2) pinch=null;
+    if(pointers.size===0){
+      // finalize creation: click without drag = sensible defaults; normalize negative rect
+      if(mode==='create'&&selected>=0){
+        const el=elements[selected];
+        if(el.type==='rect'||el.type==='healthbar'){
+          if(el.w<0){ el.x+=el.w; el.w=-el.w; } if(el.h<0){ el.y+=el.h; el.h=-el.h; }
+          if(el.w<4&&el.h<4){ el.w=(el.type==='healthbar'?200:160); el.h=(el.type==='healthbar'?16:48); }
+        } else if(el.type==='line'){ if(Math.hypot(el.dx,el.dy)<4){ el.dx=120; el.dy=0; } }
+        else if(el.type==='circle'){ if(el.r<3) el.r=32; }
+        sync();
+      }
+      mode=null; downS=null; lineEnd=false; dragSnap=null;
+    }
+  }
+  cv.addEventListener('pointerup', endP);
+  cv.addEventListener('pointercancel', endP);
+  function startPinch(){ const p=[...pointers.values()]; pinch={d:dist(p[0],p[1]),cx:(p[0].x+p[1].x)/2,cy:(p[0].y+p[1].y)/2}; }
+  function doPinch(){ const p=[...pointers.values()]; if(p.length<2)return; const nd=dist(p[0],p[1]); const ncx=(p[0].x+p[1].x)/2,ncy=(p[0].y+p[1].y)/2; const r=cv.getBoundingClientRect(); if(pinch.d>0) zoomAt(nd/pinch.d, ncx-r.left, ncy-r.top); view.panX-=(ncx-pinch.cx)/view.zoom; view.panY-=(ncy-pinch.cy)/view.zoom; pinch.d=nd;pinch.cx=ncx;pinch.cy=ncy; draw(); }
+  function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+  cv.addEventListener('wheel', e=>{ if(!interactive)return; e.preventDefault(); const pos=localPos(e); zoomAt(e.deltaY<0?1.12:0.89,pos.x,pos.y); draw(); }, {passive:false});
+  function zoomAt(f,sx,sy){ const gx=s2gX(sx),gy=s2gY(sy); view.zoom=Math.max(0.1,Math.min(8,view.zoom*f)); view.panX=gx-(sx-W/2)/view.zoom; view.panY=gy-(sy-H/2)/view.zoom; }
+
+  // ---- properties panel ----
+  const ALIGN=['left','center','right'];
+  const VALIGN=['top','middle','bottom'];
+  function renderProps(){
+    const box=$('props');
+    if(selected<0||!elements[selected]){ box.innerHTML='<div style="color:var(--muted); font-size:12.5px;">No element selected. Pick a tool and click the screen to add one.</div>'; return; }
+    const el=elements[selected];
+    let h='';
+    // common: anchor + position
+    h+='<div class="row"><label>Anchor</label><div class="anchor-grid" id="anchorGrid"></div>'
+      +'<button class="btn btn-ghost" id="autoAnchorBtn" title="Pick the nearest anchor for the current position" style="padding:5px 9px; font-size:11px;">⌖ Auto</button></div>';
+    h+='<div class="row"><label>Offset</label>x <input type="number" id="pX" value="'+el.x+'"> y <input type="number" id="pY" value="'+el.y+'"></div>';
+    if(el.type==='text'){
+      h+='<div class="row"><label>Text</label></div><textarea class="txt-in" id="pText">'+escapeHtml(el.text)+'</textarea>';
+      h+='<div class="row"><label>Font</label><input type="text" id="pFont" value="'+escapeAttr(el.font)+'" placeholder="fo_24 (optional)" style="flex:1;"></div>';
+      h+='<div class="row"><label>Align</label><select id="pHalign">'+opts(ALIGN,el.halign)+'</select><select id="pValign">'+opts(VALIGN,el.valign)+'</select></div>';
+      h+='<div class="row"><label>Scale</label><input type="range" id="pScaleR" min="0.25" max="6" step="0.05" value="'+el.scale+'"><input type="number" id="pScale" value="'+el.scale+'" step="0.05" style="width:60px;"></div>';
+      h+='<div class="row"><label class="toggle"><input type="checkbox" id="pShadow" '+(el.shadow?'checked':'')+'> shadow</label><input type="color" id="pShadowColor" value="'+(el.shadowColor||'#000000')+'" '+(el.shadow?'':'style="display:none;"')+'></div>';
+      h+=colorAlphaRow(el);
+    } else if(el.type==='rect'){
+      h+='<div class="row"><label>Size</label>w <input type="number" id="pW" value="'+el.w+'"> h <input type="number" id="pH" value="'+el.h+'"></div>';
+      h+='<div class="row"><label class="toggle"><input type="checkbox" id="pOutline" '+(el.outline?'checked':'')+'> outline only</label></div>';
+      h+=colorAlphaRow(el);
+    } else if(el.type==='sprite'){
+      const mode=el.mode||'ext';
+      h+='<div class="row"><label>Sprite</label><input type="text" id="pSpr" value="'+escapeAttr(el.spr)+'" placeholder="spr_name" style="flex:1;"></div>';
+      h+='<div class="row"><button class="btn btn-ghost" id="pUpload">📁 Preview image</button><span style="font-size:11px;color:var(--muted);">'+(el.spriteId?'loaded':'optional, for preview only')+'</span></div>';
+      h+='<div class="row"><label>Mode</label><select id="pMode">'+['ext (scale + angle)','stretched (w × h)','part (sub-region)'].map((t,i)=>'<option value="'+['ext','stretched','part'][i]+'"'+(['ext','stretched','part'][i]===mode?' selected':'')+'>'+t+'</option>').join('')+'</select></div>';
+      h+='<div class="row"><label>Frame</label><input type="number" id="pFrame" value="'+(el.frame||0)+'" min="0"><span style="font-size:11px;color:var(--muted);">subimage</span></div>';
+      if(mode==='stretched'){
+        h+='<div class="row"><label>Size</label>w <input type="number" id="pSW" value="'+el.w+'"> h <input type="number" id="pSH" value="'+el.h+'"></div>';
+      } else if(mode==='part'){
+        h+='<div class="row"><label>Region</label>left <input type="number" id="pPL" value="'+el.sx+'"> top <input type="number" id="pPT" value="'+el.sy+'"></div>';
+        h+='<div class="row"><label>Region size</label>w <input type="number" id="pPW" value="'+el.sw+'"> h <input type="number" id="pPH" value="'+el.sh+'"></div>';
+        h+='<div class="row"><label>Scale</label>x <input type="number" id="pXs" value="'+el.xscale+'" step="0.1"> y <input type="number" id="pYs" value="'+el.yscale+'" step="0.1"></div>';
+      } else {
+        h+='<div class="row"><label>Scale</label>x <input type="number" id="pXs" value="'+el.xscale+'" step="0.1"> y <input type="number" id="pYs" value="'+el.yscale+'" step="0.1"></div>';
+        h+='<div class="row"><label>Angle</label><input type="range" id="pAngR" min="0" max="360" value="'+el.angle+'"><input type="number" id="pAng" value="'+el.angle+'" style="width:60px;"></div>';
+      }
+      h+=colorAlphaRow(el);
+    } else if(el.type==='line'){
+      h+='<div class="row"><label>End</label>dx <input type="number" id="pDx" value="'+el.dx+'"> dy <input type="number" id="pDy" value="'+el.dy+'"></div>';
+      h+='<div class="row"><label>Width</label><input type="number" id="pLw" value="'+el.width+'"></div>';
+      h+=colorAlphaRow(el);
+    } else if(el.type==='circle'){
+      h+='<div class="row"><label>Radius</label><input type="number" id="pR" value="'+el.r+'" min="1"></div>';
+      h+='<div class="row"><label class="toggle"><input type="checkbox" id="pOutline" '+(el.outline?'checked':'')+'> outline only</label></div>';
+      h+=colorAlphaRow(el);
+    } else if(el.type==='healthbar'){
+      h+='<div class="row"><label>Size</label>w <input type="number" id="pW" value="'+el.w+'"> h <input type="number" id="pH" value="'+el.h+'"></div>';
+      h+='<div class="row"><label>Amount</label><input type="range" id="pAmtR" min="0" max="100" value="'+el.amount+'"><input type="number" id="pAmt" value="'+el.amount+'" min="0" max="100" style="width:60px;"></div>';
+      h+='<div class="row"><label>Colors</label><span style="font-size:11px;color:var(--muted);">empty</span> <input type="color" id="pMinCol" value="'+el.minColor+'"> <span style="font-size:11px;color:var(--muted);">full</span> <input type="color" id="pMaxCol" value="'+el.maxColor+'"> <span style="font-size:11px;color:var(--muted);">back</span> <input type="color" id="pBackCol" value="'+el.backColor+'"></div>';
+      h+='<div class="row"><label>Direction</label><select id="pDir">'+opts(['left → right','right → left','top → bottom','bottom → top'],el.dir)+'</select></div>';
+      h+='<div class="row"><label class="toggle"><input type="checkbox" id="pShowBack" '+(el.showBack?'checked':'')+'> back</label><label class="toggle"><input type="checkbox" id="pShowBorder" '+(el.showBorder?'checked':'')+'> border</label></div>';
+      h+='<div class="row"><label>Alpha</label><input type="range" id="pAlphaR" min="0" max="1" step="0.05" value="'+el.alpha+'"><span class="val" id="pAlphaV">'+el.alpha+'</span></div>';
+    }
+    box.innerHTML=h;
+    buildAnchorGrid(el);
+    bindProps(el);
+  }
+  function colorAlphaRow(el){
+    return '<div class="row"><label>Color</label><input type="color" id="pColor" value="'+el.color+'">'
+      +'<label style="min-width:auto;">alpha</label><input type="range" id="pAlphaR" min="0" max="1" step="0.05" value="'+el.alpha+'"><span class="val" id="pAlphaV">'+el.alpha+'</span></div>';
+  }
+  function opts(arr,sel){ return arr.map((a,i)=>'<option value="'+i+'"'+(i===sel?' selected':'')+'>'+a+'</option>').join(''); }
+  function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function escapeAttr(s){ return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+  function buildAnchorGrid(el){
+    const grid=$('anchorGrid'); if(!grid) return;
+    const ax=[0,0.5,1], ay=[0,0.5,1]; grid.innerHTML='';
+    ay.forEach(yy=> ax.forEach(xx=>{
+      const b=document.createElement('button');
+      const on=(Math.abs(el.anchorX-xx)<0.01&&Math.abs(el.anchorY-yy)<0.01);
+      if(on) b.className='on';
+      b.addEventListener('click',()=>{
+        // keep gui position stable when changing anchor
+        const cur=elGuiPos(el);
+        el.anchorX=xx; el.anchorY=yy;
+        const nb=anchorBase(el); el.x=Math.round(cur.x-nb.x); el.y=Math.round(cur.y-nb.y);
+        sync();
+      });
+      grid.appendChild(b);
+    }));
+  }
+
+  function bindProps(el){
+    const on=(id,fn,ev)=>{ const e=$(id); if(e) e.addEventListener(ev||'input',fn); };
+    on('autoAnchorBtn',()=>{ pushHistory(); const cur=elGuiPos(el); const n=nearestAnchor(cur.x,cur.y); el.anchorX=n.ax; el.anchorY=n.ay; const b=anchorBase(el); el.x=Math.round(cur.x-b.x); el.y=Math.round(cur.y-b.y); sync(); },'click');
+    on('pX',e=>{el.x=+e.target.value||0; draw(); genCode(); save();});
+    on('pY',e=>{el.y=+e.target.value||0; draw(); genCode(); save();});
+    on('pColor',e=>{el.color=e.target.value; draw(); genCode(); save();});
+    on('pAlphaR',e=>{el.alpha=+e.target.value; $('pAlphaV').textContent=el.alpha; draw(); genCode(); save();});
+    if(el.type==='text'){
+      on('pText',e=>{el.text=e.target.value; draw(); genCode(); save();});
+      on('pFont',e=>{el.font=e.target.value; genCode(); save();});
+      on('pHalign',e=>{el.halign=+e.target.value; draw(); genCode(); save();},'change');
+      on('pValign',e=>{el.valign=+e.target.value; draw(); genCode(); save();},'change');
+      on('pScaleR',e=>{el.scale=+e.target.value; $('pScale').value=el.scale; draw(); genCode(); save();});
+      on('pScale',e=>{el.scale=+e.target.value||1; $('pScaleR').value=el.scale; draw(); genCode(); save();});
+      on('pShadow',e=>{el.shadow=e.target.checked; $('pShadowColor').style.display=el.shadow?'':'none'; draw(); genCode(); save();},'change');
+      on('pShadowColor',e=>{el.shadowColor=e.target.value; draw(); genCode(); save();});
+    } else if(el.type==='rect'){
+      on('pW',e=>{el.w=+e.target.value||0; draw(); genCode(); save();});
+      on('pH',e=>{el.h=+e.target.value||0; draw(); genCode(); save();});
+      on('pOutline',e=>{el.outline=e.target.checked; draw(); genCode(); save();},'change');
+    } else if(el.type==='sprite'){
+      on('pSpr',e=>{el.spr=e.target.value; el.spriteId=linkSprite(el.spr)||el.spriteId; genCode(); save();});
+      on('pMode',e=>{ el.mode=e.target.value; if(el.mode==='stretched'&&(!el.w||el.w<1)){el.w=64;el.h=64;} renderProps(el); draw(); genCode(); save(); },'change');
+      on('pFrame',e=>{el.frame=Math.max(0,Math.round(+e.target.value||0)); genCode(); save();});
+      on('pXs',e=>{el.xscale=+e.target.value||1; draw(); genCode(); save();});
+      on('pYs',e=>{el.yscale=+e.target.value||1; draw(); genCode(); save();});
+      on('pAngR',e=>{el.angle=+e.target.value; if($('pAng'))$('pAng').value=el.angle; draw(); genCode(); save();});
+      on('pAng',e=>{el.angle=+e.target.value||0; if($('pAngR'))$('pAngR').value=el.angle; draw(); genCode(); save();});
+      on('pSW',e=>{el.w=+e.target.value||1; draw(); genCode(); save();});
+      on('pSH',e=>{el.h=+e.target.value||1; draw(); genCode(); save();});
+      on('pPL',e=>{el.sx=+e.target.value||0; draw(); genCode(); save();});
+      on('pPT',e=>{el.sy=+e.target.value||0; draw(); genCode(); save();});
+      on('pPW',e=>{el.sw=+e.target.value||1; draw(); genCode(); save();});
+      on('pPH',e=>{el.sh=+e.target.value||1; draw(); genCode(); save();});
+      on('pUpload',()=>{ pendingSprite=el; uploadMode='element'; $('fileInput').click(); },'click');
+    } else if(el.type==='line'){
+      on('pDx',e=>{el.dx=+e.target.value||0; draw(); genCode(); save();});
+      on('pDy',e=>{el.dy=+e.target.value||0; draw(); genCode(); save();});
+      on('pLw',e=>{el.width=+e.target.value||1; draw(); genCode(); save();});
+    } else if(el.type==='circle'){
+      on('pR',e=>{el.r=Math.max(1,+e.target.value||1); draw(); genCode(); save();});
+      on('pOutline',e=>{el.outline=e.target.checked; draw(); genCode(); save();},'change');
+    } else if(el.type==='healthbar'){
+      on('pW',e=>{el.w=+e.target.value||0; draw(); genCode(); save();});
+      on('pH',e=>{el.h=+e.target.value||0; draw(); genCode(); save();});
+      on('pAmtR',e=>{el.amount=+e.target.value; $('pAmt').value=el.amount; draw(); genCode(); save();});
+      on('pAmt',e=>{el.amount=Math.max(0,Math.min(100,+e.target.value||0)); $('pAmtR').value=el.amount; draw(); genCode(); save();});
+      on('pMinCol',e=>{el.minColor=e.target.value; draw(); genCode(); save();});
+      on('pMaxCol',e=>{el.maxColor=e.target.value; draw(); genCode(); save();});
+      on('pBackCol',e=>{el.backColor=e.target.value; draw(); genCode(); save();});
+      on('pDir',e=>{el.dir=+e.target.value; draw(); genCode(); save();},'change');
+      on('pShowBack',e=>{el.showBack=e.target.checked; draw(); genCode(); save();},'change');
+      on('pShowBorder',e=>{el.showBorder=e.target.checked; draw(); genCode(); save();},'change');
+    }
+  }
+  // snapshot prop edits for undo (commit on change/blur)
+  let propSnap=null;
+  $('props').addEventListener('focusin',()=>{ if(!propSnap) propSnap=snapshot(); });
+  $('props').addEventListener('change',()=>{ if(propSnap){ history.push(propSnap); if(history.length>60)history.shift(); redoStack=[]; propSnap=null; } });
+  $('props').addEventListener('focusout',()=>{ if(propSnap){ history.push(propSnap); if(history.length>60)history.shift(); redoStack=[]; propSnap=null; } });
+
+  // ---- layers ----
+  function renderLayers(){
+    const list=$('layerList'); list.innerHTML='';
+    const icons={text:'T',rect:'▭',sprite:'🖼',line:'╱',circle:'◯',healthbar:'▤'};
+    // top of list = drawn last = in front
+    for(let i=elements.length-1;i>=0;i--){
+      const el=elements[i];
+      const row=document.createElement('div'); row.className='layer'+(i===selected?' active':'');
+      if(el.hidden) row.style.opacity='0.45';
+      row.innerHTML='<span class="ico">'+(icons[el.type]||'?')+'</span>'
+        +'<input class="name" value="'+escapeAttr(el.name)+'">'
+        +'<button class="mini eye" title="show / hide (hidden = skipped in code)">'+(el.hidden?'🚫':'👁')+'</button>'
+        +'<button class="mini up" title="bring forward">▲</button><button class="mini down" title="send backward">▼</button>'
+        +'<button class="mini del" title="delete">×</button>';
+      row.addEventListener('click',ev=>{
+        if(ev.target.classList.contains('del')){ pushHistory(); elements.splice(i,1); if(selected>=elements.length)selected=elements.length-1; sync(); return; }
+        if(ev.target.classList.contains('eye')){ pushHistory(); el.hidden=!el.hidden; sync(); return; }
+        if(ev.target.classList.contains('up')){ if(i<elements.length-1){ pushHistory(); [elements[i],elements[i+1]]=[elements[i+1],elements[i]]; selected=i+1; sync(); } return; }
+        if(ev.target.classList.contains('down')){ if(i>0){ pushHistory(); [elements[i],elements[i-1]]=[elements[i-1],elements[i]]; selected=i-1; sync(); } return; }
+        if(ev.target.classList.contains('name')) return;
+        selected=i; sync();
+      });
+      const ni=row.querySelector('.name');
+      ni.addEventListener('input',()=>{ el.name=sanitize(ni.value); genCode(); save(); });
+      ni.addEventListener('blur',renderLayers);
+      list.appendChild(row);
+    }
+    if(elements.length>1){ const hint=document.createElement('div'); hint.style.cssText='font-size:10.5px;color:var(--muted);margin-top:4px;'; hint.textContent='top of list = in front'; list.appendChild(hint); }
+  }
+  function sanitize(s){ return (s||'').replace(/[^A-Za-z0-9_]/g,'_').replace(/^([0-9])/,'_$1')||'el'; }
+
+  // ---- code generation ----
+  function colExpr(hex){
+    hex=(hex||'#ffffff').toLowerCase();
+    if(hex==='#ffffff') return 'c_white';
+    if(hex==='#000000') return 'c_black';
+    const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+    return 'make_colour_rgb('+r+', '+g+', '+b+')';
+  }
+  const r2=v=>{ const n=Math.round((+v)*100)/100; return Number.isFinite(n)?n:0; };
+  function gmlStr(s){ return String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n'); }
+  function axisExpr(anchor, off, dim){
+    let base='';
+    if(anchor===0.5) base='display_get_gui_'+dim+'()/2';
+    else if(anchor===1) base='display_get_gui_'+dim+'()';
+    else if(anchor>0) base='display_get_gui_'+dim+'()*'+r2(anchor); // fractional anchors from import
+    if(base===''){ return ''+Math.round(off); }
+    off=Math.round(off);
+    if(off===0) return base;
+    return base+(off<0?' - '+(-off):' + '+off);
+  }
+  function genCode(){
+    const vis=elements.filter(el=>!el.hidden);
+    if(vis.length===0){ $('out').value='// pick a tool and click (or drag) on the screen to add GUI elements'; return; }
+    const L=[]; L.push('// === Draw GUI ('+screen.w+' x '+screen.h+') ===');
+    let lastFont=null, lastHalign=null, lastValign=null, lastCol=null, lastAlpha=null;
+    const setCol=c=>{ if(c!==lastCol){ L.push('draw_set_colour('+c+');'); lastCol=c; } };
+    const setAlpha=a=>{ a=r2(a); if(a!==lastAlpha){ L.push('draw_set_alpha('+a+');'); lastAlpha=a; } };
+    vis.forEach(el=>{
+      const px=axisExpr(el.anchorX, el.x, 'width');
+      const py=axisExpr(el.anchorY, el.y, 'height');
+      L.push('');
+      if(el.type==='text'){
+        if(el.font && el.font!==lastFont){ L.push('draw_set_font('+el.font+');'); lastFont=el.font; }
+        if(el.halign!==lastHalign){ L.push('draw_set_halign('+['fa_left','fa_center','fa_right'][el.halign]+');'); lastHalign=el.halign; }
+        if(el.valign!==lastValign){ L.push('draw_set_valign('+['fa_top','fa_middle','fa_bottom'][el.valign]+');'); lastValign=el.valign; }
+        setAlpha(el.alpha);
+        const txt=gmlStr(el.text), sc=r2(el.scale);
+        if(el.shadow){
+          setCol(colExpr(el.shadowColor||'#000000'));
+          if(sc===1) L.push('draw_text('+axisExpr(el.anchorX, el.x+2, 'width')+', '+axisExpr(el.anchorY, el.y+2, 'height')+', "'+txt+'");');
+          else L.push('draw_text_transformed('+axisExpr(el.anchorX, el.x+2, 'width')+', '+axisExpr(el.anchorY, el.y+2, 'height')+', "'+txt+'", '+sc+', '+sc+', 0);');
+        }
+        setCol(colExpr(el.color));
+        if(sc===1) L.push('draw_text('+px+', '+py+', "'+txt+'");');
+        else L.push('draw_text_transformed('+px+', '+py+', "'+txt+'", '+sc+', '+sc+', 0);');
+      } else if(el.type==='rect'){
+        setCol(colExpr(el.color)); setAlpha(el.alpha);
+        const x2=axisExpr(el.anchorX, el.x+el.w, 'width');
+        const y2=axisExpr(el.anchorY, el.y+el.h, 'height');
+        L.push('draw_rectangle('+px+', '+py+', '+x2+', '+y2+', '+(el.outline?'true':'false')+');');
+      } else if(el.type==='sprite'){
+        const spr=el.spr||'spr_name'; const mode=el.mode||'ext';
+        if(mode==='stretched'){
+          const x2=axisExpr(el.anchorX, el.x+el.w, 'width'), y2=axisExpr(el.anchorY, el.y+el.h, 'height');
+          if(el.color!=='#ffffff'||el.alpha!==1) L.push('draw_sprite_stretched_ext('+spr+', '+(el.frame||0)+', '+px+', '+py+', '+Math.round(el.w)+', '+Math.round(el.h)+', '+colExpr(el.color)+', '+r2(el.alpha)+');');
+          else L.push('draw_sprite_stretched('+spr+', '+(el.frame||0)+', '+px+', '+py+', '+Math.round(el.w)+', '+Math.round(el.h)+');');
+        } else if(mode==='part'){
+          if(el.xscale!==1||el.yscale!==1||el.color!=='#ffffff'||el.alpha!==1) L.push('draw_sprite_part_ext('+spr+', '+(el.frame||0)+', '+el.sx+', '+el.sy+', '+el.sw+', '+el.sh+', '+px+', '+py+', '+r2(el.xscale)+', '+r2(el.yscale)+', '+colExpr(el.color)+', '+r2(el.alpha)+');');
+          else L.push('draw_sprite_part('+spr+', '+(el.frame||0)+', '+el.sx+', '+el.sy+', '+el.sw+', '+el.sh+', '+px+', '+py+');');
+        } else {
+          L.push('draw_sprite_ext('+spr+', '+(el.frame||0)+', '+px+', '+py+', '+r2(el.xscale)+', '+r2(el.yscale)+', '+r2(el.angle)+', '+colExpr(el.color)+', '+r2(el.alpha)+');');
+        }
+      } else if(el.type==='line'){
+        setCol(colExpr(el.color)); setAlpha(el.alpha);
+        const x2=axisExpr(el.anchorX, el.x+el.dx, 'width');
+        const y2=axisExpr(el.anchorY, el.y+el.dy, 'height');
+        if(el.width===1) L.push('draw_line('+px+', '+py+', '+x2+', '+y2+');');
+        else L.push('draw_line_width('+px+', '+py+', '+x2+', '+y2+', '+r2(el.width)+');');
+      } else if(el.type==='circle'){
+        setCol(colExpr(el.color)); setAlpha(el.alpha);
+        L.push('draw_circle('+px+', '+py+', '+Math.round(el.r)+', '+(el.outline?'true':'false')+');');
+      } else if(el.type==='healthbar'){
+        setAlpha(el.alpha);
+        const x2=axisExpr(el.anchorX, el.x+el.w, 'width');
+        const y2=axisExpr(el.anchorY, el.y+el.h, 'height');
+        L.push('// '+sanitize(el.name)+' — replace '+r2(el.amount)+' with your value, e.g. (hp / max_hp) * 100');
+        L.push('draw_healthbar('+px+', '+py+', '+x2+', '+y2+', '+r2(el.amount)+', '+colExpr(el.backColor)+', '+colExpr(el.minColor)+', '+colExpr(el.maxColor)+', '+el.dir+', '+(el.showBack?'true':'false')+', '+(el.showBorder?'true':'false')+');');
+      }
+    });
+    L.push(''); L.push('draw_set_default(); // reset font/color/alpha/alignment');
+    $('out').value=L.join('\n');
+  }
+
+  // ---- sync / save ----
+  function sync(){ renderProps(); renderLayers(); genCode(); draw(); save(); }
+  let saveT=null;
+  function save(){ if(saveT)clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(HKEY, JSON.stringify({screen,elements,selected,view,opts:{gridSnap:$('gridSnap').checked,gridSize:$('gridSize').value,resPreset:$('resPreset').value,autoAnchor:$('autoAnchor').checked}})); }catch(e){} },400); }
+  function load(){
+    try{ const raw=localStorage.getItem(HKEY); if(!raw)return false; const d=JSON.parse(raw); if(!d||!Array.isArray(d.elements))return false;
+      screen=d.screen||{w:640,h:360}; elements=d.elements; selected=d.selected!=null?d.selected:-1; view=d.view||{panX:320,panY:180,zoom:1};
+      uid=elements.length+1;
+      $('screenW').value=screen.w; $('screenH').value=screen.h;
+      if(d.opts){ $('gridSnap').checked=!!d.opts.gridSnap; if(d.opts.gridSize)$('gridSize').value=d.opts.gridSize; if(d.opts.resPreset)$('resPreset').value=d.opts.resPreset; if(d.opts.autoAnchor!=null)$('autoAnchor').checked=!!d.opts.autoAnchor; }
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // ---- controls ----
+  document.querySelectorAll('.tool').forEach(b=> b.addEventListener('click',()=>{
+    tool=b.dataset.tool;
+    document.querySelectorAll('.tool').forEach(t=>t.classList.toggle('active',t===b));
+    cv.style.cursor = tool==='select'?'default':'crosshair';
+  }));
+
+  $('resPreset').addEventListener('change',()=>{
+    const v=$('resPreset').value; if(v==='custom') return;
+    const [w,h]=v.split('x').map(Number); screen.w=w; screen.h=h; $('screenW').value=w; $('screenH').value=h;
+    fitView(); genCode(); save();
+  });
+  function applyScreen(){ screen.w=Math.max(16,+$('screenW').value||640); screen.h=Math.max(16,+$('screenH').value||360); $('resPreset').value='custom'; fitView(); genCode(); save(); }
+  $('screenW').addEventListener('change',applyScreen);
+  $('screenH').addEventListener('change',applyScreen);
+  ['gridSnap','gridSize','autoAnchor'].forEach(id=>$(id).addEventListener('change',()=>{ draw(); save(); }));
+
+  $('dupBtn').addEventListener('click',()=>{ if(selected<0)return; pushHistory(); const c=JSON.parse(JSON.stringify(elements[selected])); c.name=sanitize(c.name)+'_2'; c.x+=8; c.y+=8; c.spriteId=elements[selected].spriteId; elements.push(c); selected=elements.length-1; uid++; sync(); });
+  $('clearBtn').addEventListener('click',()=>{ if(!elements.length)return; pushHistory(); elements=[]; selected=-1; sync(); });
+  $('resetBtn').addEventListener('click',()=>{
+    pushHistory();
+    elements=[]; selected=-1; sprites={}; uid=1;
+    screen={w:640,h:360}; $('screenW').value=640; $('screenH').value=360; $('resPreset').value='640x360';
+    $('gridSnap').checked=false; $('gridSize').value='8';
+    try{ localStorage.removeItem(HKEY); }catch(e){}
+    renderSpriteLib(); fitView(); sync();
+  });
+
+  $('zoomInBtn').addEventListener('click',()=>{ zoomAt(1.2,W/2,H/2); draw(); });
+  $('zoomOutBtn').addEventListener('click',()=>{ zoomAt(0.8,W/2,H/2); draw(); });
+  $('fitBtn').addEventListener('click',fitView);
+  $('lockBtn').addEventListener('click',()=>{ interactive=!interactive; const b=$('lockBtn'); b.classList.toggle('on',interactive); b.textContent=interactive?'🔓 Edit':'🔒 Locked'; cv.style.touchAction=interactive?'none':'auto'; });
+
+  function fitView(){ const m=0.85; const z=Math.min(W*m/screen.w, H*m/screen.h); view.zoom=z>0?z:1; view.panX=screen.w/2; view.panY=screen.h/2; draw(); }
+
+  // sprite upload (two modes: 'element' = assign to selected sprite element, 'library' = add to library)
+  let pendingSprite=null, uploadMode='library';
+  $('fileInput').addEventListener('change',e=>{
+    const files=[...e.target.files]; if(!files.length) return;
+    if(uploadMode==='element' && pendingSprite){
+      const f=files[0]; const img=new Image(); const id='spr'+(uid++); const ps=pendingSprite;
+      img.onload=()=>{ sprites[id]={name:ps.spr||('spr_'+id), img}; ps.spriteId=id; renderSpriteLib(); sync(); };
+      img.src=URL.createObjectURL(f);
+    } else {
+      let done=0;
+      files.forEach(f=>{
+        const img=new Image(); const id='spr'+(uid++);
+        const base=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_]/g,'_').replace(/^([0-9])/,'_$1');
+        const nm = base.startsWith('spr') ? base : ('spr_'+base);
+        img.onload=()=>{ sprites[id]={name:nm, img}; done++; if(done===files.length){ renderSpriteLib(); save(); } };
+        img.src=URL.createObjectURL(f);
+      });
+    }
+    e.target.value='';
+  });
+
+  // ---- sprite library ----
+  let armedSprite=null;
+  function renderSpriteLib(){
+    const box=$('spriteLib'); const ids=Object.keys(sprites);
+    if(ids.length===0){ box.innerHTML='<div class="empty">No sprites yet. Add some with the button below.</div>'; return; }
+    box.innerHTML='';
+    ids.forEach(id=>{
+      const rec=sprites[id];
+      const t=document.createElement('div'); t.className='sprite-thumb'+(armedSprite===id?' armed':''); t.draggable=true; t.dataset.id=id;
+      t.innerHTML='<button class="rm" title="remove">×</button><img src="'+rec.img.src+'"><input class="sn" value="'+rec.name.replace(/"/g,'&quot;')+'">';
+      t.querySelector('.rm').addEventListener('click',ev=>{ ev.stopPropagation(); delete sprites[id]; if(armedSprite===id)armedSprite=null; renderSpriteLib(); draw(); save(); });
+      const sn=t.querySelector('.sn');
+      sn.addEventListener('click',ev=>ev.stopPropagation());
+      sn.addEventListener('input',()=>{ rec.name=sn.value.replace(/[^A-Za-z0-9_]/g,'_'); elements.forEach(el=>{ if(el.spriteId===id) el.spr=rec.name; }); genCode(); save(); });
+      t.addEventListener('click',ev=>{ if(ev.target.classList.contains('sn')||ev.target.classList.contains('rm'))return; armedSprite=(armedSprite===id?null:id); renderSpriteLib(); });
+      t.addEventListener('dragstart',ev=>{ ev.dataTransfer.setData('text/sprite-id', id); ev.dataTransfer.effectAllowed='copy'; });
+      box.appendChild(t);
+    });
+  }
+  $('addSpritesBtn').addEventListener('click',()=>{ uploadMode='library'; $('fileInput').click(); });
+
+  function placeSprite(id, gx, gy){
+    const rec=sprites[id]; if(!rec) return;
+    pushHistory();
+    const el=DEF.sprite(); uid++;
+    el.spr=rec.name; el.spriteId=id; el.name=rec.name||('sprite_'+uid);
+    el.x=snap(gx); el.y=snap(gy);
+    applyAutoAnchor(el, gx, gy);
+    elements.push(el); selected=elements.length-1; sync();
+  }
+  // drag & drop from library to canvas
+  const cbox=cv.parentElement;
+  cv.addEventListener('dragover',ev=>{ ev.preventDefault(); ev.dataTransfer.dropEffect='copy'; cbox.classList.add('drop-hl'); });
+  cv.addEventListener('dragleave',()=>cbox.classList.remove('drop-hl'));
+  cv.addEventListener('drop',ev=>{ ev.preventDefault(); cbox.classList.remove('drop-hl'); const id=ev.dataTransfer.getData('text/sprite-id'); if(!id)return; const r=cv.getBoundingClientRect(); placeSprite(id, s2gX(ev.clientX-r.left), s2gY(ev.clientY-r.top)); });
+
+  // ---- import existing code (reverse parser) ----
+  // safe expression evaluator (no eval): numbers, + - * / (), unary -, known vars,
+  // display_get_gui_width/height(), sprite_get_width/height(spr_name)
+  function EvalErr(m){ this.message=m; }
+  function tokenizeExpr(s){
+    const toks=[]; let i=0;
+    while(i<s.length){ const c=s[i];
+      if(c===' '||c==='\t'||c==='\n'||c==='\r'){ i++; continue; }
+      if('+-*/(),.'.indexOf(c)>=0){ toks.push({t:'op',v:c}); i++; continue; }
+      if((c>='0'&&c<='9')||(c==='.'&&s[i+1]>='0'&&s[i+1]<='9')){ let j=i+1; while(j<s.length&&((s[j]>='0'&&s[j]<='9')||s[j]==='.'))j++; toks.push({t:'num',v:parseFloat(s.slice(i,j))}); i=j; continue; }
+      if(/[A-Za-z_]/.test(c)){ let j=i+1; while(j<s.length&&/[A-Za-z0-9_]/.test(s[j]))j++; toks.push({t:'id',v:s.slice(i,j)}); i=j; continue; }
+      throw new EvalErr('unexpected char "'+c+'"');
+    }
+    return toks;
+  }
+  function evalExpr(src, vars){
+    let toks; try{ toks=tokenizeExpr(src); }catch(e){ return {ok:false,error:e.message}; }
+    let pos=0; const peek=()=>toks[pos], nx=()=>toks[pos++];
+    function fail(m){ throw new EvalErr(m); }
+    function pExpr(){ let v=pTerm(); while(peek()&&(peek().v==='+'||peek().v==='-')){ const o=nx().v; const r=pTerm(); v=o==='+'?v+r:v-r; } return v; }
+    function pTerm(){ let v=pFac(); while(peek()&&(peek().v==='*'||peek().v==='/')){ const o=nx().v; const r=pFac(); v=o==='*'?v*r:(r===0?fail('division by zero'):v/r); } return v; }
+    function pFac(){
+      const t=peek(); if(!t) fail('unexpected end');
+      if(t.v==='-'){ nx(); return -pFac(); }
+      if(t.v==='+'){ nx(); return pFac(); }
+      if(t.v==='('){ nx(); const v=pExpr(); if(!peek()||peek().v!==')')fail('missing )'); nx(); return v; }
+      if(t.t==='num'){ nx(); return t.v; }
+      if(t.t==='id'){
+        nx();
+        if(peek()&&peek().v==='('){
+          const name=t.v;
+          // sprite_get_* takes a sprite NAME (identifier), not a number
+          if(name==='sprite_get_width'||name==='sprite_get_height'){
+            nx(); const a=peek(); if(!a||a.t!=='id')fail('sprite_get_* needs a sprite name'); const sn=nx().v; if(!peek()||peek().v!==')')fail('missing )'); nx();
+            const rec=spriteByName(sn); if(!rec)fail('sprite "'+sn+'" not in library'); const img=rec.img;
+            return name==='sprite_get_width'?img.width:img.height;
+          }
+          nx(); const args=[]; if(peek()&&peek().v!==')'){ args.push(pExpr()); while(peek()&&peek().v===','){ nx(); args.push(pExpr()); } } if(!peek()||peek().v!==')')fail('missing )'); nx();
+          if(name==='display_get_gui_width') return screen.w;
+          if(name==='display_get_gui_height') return screen.h;
+          fail('unsupported function "'+name+'()"');
+        }
+        if(peek()&&peek().v==='.') fail('cannot resolve "'+t.v+'.…" (enum/struct)');
+        if(vars&&Object.prototype.hasOwnProperty.call(vars,t.v)) return vars[t.v];
+        fail('unknown variable "'+t.v+'"');
+      }
+      fail('unexpected "'+t.v+'"');
+    }
+    let r; try{ r=pExpr(); if(pos<toks.length) return {ok:false,error:'unexpected "'+toks[pos].v+'"'}; }
+    catch(e){ return {ok:false,error:e.message||'parse error'}; }
+    if(typeof r!=='number'||!isFinite(r)) return {ok:false,error:'not a number'};
+    return {ok:true,value:r};
+  }
+  function spriteByName(n){ for(const id in sprites){ if(sprites[id].name===n) return sprites[id]; } return null; }
+
+  function splitArgs(s){ const out=[]; let depth=0,cur='',inStr=false,q=''; for(let i=0;i<s.length;i++){ const c=s[i]; if(inStr){ cur+=c; if(c===q&&s[i-1]!=='\\') inStr=false; continue; } if(c==='"'||c==="'"){ inStr=true; q=c; cur+=c; continue; } if(c==='(')depth++; if(c===')')depth--; if(c===','&&depth===0){ out.push(cur.trim()); cur=''; continue; } cur+=c; } if(cur.trim()!=='')out.push(cur.trim()); return out; }
+  const C_MAP={c_white:'#ffffff',c_black:'#000000',c_red:'#ff0000',c_green:'#00c800',c_blue:'#0000ff',c_yellow:'#ffff00',c_orange:'#ffa040',c_lime:'#00ff00',c_aqua:'#00ffff',c_fuchsia:'#ff00ff',c_gray:'#808080',c_grey:'#808080',c_dkgray:'#404040',c_dkgrey:'#404040',c_ltgray:'#c0c0c0',c_ltgrey:'#c0c0c0',c_maroon:'#800000',c_navy:'#000080',c_olive:'#808000',c_purple:'#800080',c_silver:'#c0c0c0',c_teal:'#008080'};
+  function parseColor(expr){ expr=(expr||'').trim(); if(C_MAP[expr])return C_MAP[expr]; const m=expr.match(/make_colou?r_rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/); if(m){ return '#'+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join(''); } return '#ffffff'; }
+  function trailOffset(expr, after){ const idx=expr.indexOf(after); if(idx<0)return 0; const rest=expr.slice(idx+after.length).trim(); const m=rest.match(/^([+\-])\s*([0-9.]+)/); if(m){ const v=parseFloat(m[2]); return m[1]==='-'?-v:v; } return 0; }
+  function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+  // returns {ok, anchor, offset, reason}.  offset = computedPosition - anchorBasePosition (keeps anchors, resolves vars)
+  function parseAxis(expr, dim, vars){
+    expr=(expr||'').trim();
+    const r=evalExpr(expr, vars||{});
+    if(!r.ok) return {ok:false, reason:r.error, anchor:0, offset:0};
+    const full=r.value; const sd = dim==='width'?screen.w:screen.h;
+    const wfn='display_get_gui_'+dim+'()';
+    let anchor=0, base=0;
+    if(expr.indexOf(wfn)>=0){
+      if(new RegExp(escRe(wfn)+'\\s*/\\s*2').test(expr)){ anchor=0.5; base=sd/2; }
+      else { const fm=expr.match(new RegExp(escRe(wfn)+'\\s*\\*\\s*([0-9.]+)')); if(fm){ anchor=parseFloat(fm[1])||0; base=sd*anchor; } else { anchor=1; base=sd; } }
+    }
+    return {ok:true, anchor, offset: full-base};
+  }
+  function axVal(ax){ return ax.anchor*0 + ax.offset + (ax.anchor? ax._sd*ax.anchor:0); } // unused safeguard
+  function guiOf(ax,dim){ return ax.anchor*(dim==='width'?screen.w:screen.h)+ax.offset; }
+  function applyXY(el, ax, ay){
+    if(!ax.ok||!ay.ok){ el._error = !ax.ok ? ('can\'t compute X — '+ax.reason) : ('can\'t compute Y — '+ay.reason); el.anchorX=0; el.x=0; el.anchorY=0; el.y=0; return false; }
+    el.anchorX=ax.anchor; el.x=Math.round(ax.offset); el.anchorY=ay.anchor; el.y=Math.round(ay.offset); return true;
+  }
+  function evalNum(expr, vars, def){ const r=evalExpr(expr, vars||{}); return r.ok? r.value : (def===undefined?NaN:def); }
+  function stripStr(s){ s=(s||'').trim(); if((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'")) return s.slice(1,-1).replace(/\\n/g,'\n').replace(/\\"/g,'"').replace(/\\\\/g,'\\'); return '['+s+']'; } // non-literal text -> placeholder showing the expression
+  function halignV(s){ s=(s||'').trim(); return s==='fa_center'?1:s==='fa_right'?2:0; }
+  function valignV(s){ s=(s||'').trim(); return s==='fa_middle'?1:s==='fa_bottom'?2:0; }
+  function linkSprite(name){ for(const id in sprites){ if(sprites[id].name===name) return id; } return null; }
+  function parseGML(code){
+    const els=[]; let skipped=0, skippedNames={}; const vars={}; let st={font:'',halign:0,valign:0,color:'#ffffff',alpha:1};
+    code.split('\n').forEach(raw=>{
+      let line=raw.trim(); const ci=line.indexOf('//'); if(ci>=0)line=line.slice(0,ci).trim(); if(!line)return; line=line.replace(/;+\s*$/,'');
+      let m;
+      if(m=line.match(/^draw_set_font\s*\(\s*(.+?)\s*\)$/)){ st.font=m[1].trim(); return; }
+      if(m=line.match(/^draw_set_halign\s*\(\s*(.+?)\s*\)$/)){ st.halign=halignV(m[1]); return; }
+      if(m=line.match(/^draw_set_valign\s*\(\s*(.+?)\s*\)$/)){ st.valign=valignV(m[1]); return; }
+      if(m=line.match(/^draw_set_colou?r\s*\(\s*(.+?)\s*\)$/)){ st.color=parseColor(m[1]); return; }
+      if(m=line.match(/^draw_set_alpha\s*\(\s*(.+?)\s*\)$/)){ const a=evalNum(m[1],vars); st.alpha=isNaN(a)?1:a; return; }
+      if(m=line.match(/^draw_text_transformed\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=6)els.push(mkText(a[0],a[1],a[2],evalNum(a[3],vars,1),st,vars)); return; }
+      if(m=line.match(/^draw_text(?:_colour|_color)?\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=3)els.push(mkText(a[0],a[1],a[2],1,st,vars)); return; }
+      if(m=line.match(/^draw_(?:rectangle|roundrect)(?:_ext)?(?:_colour|_color)?\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=5)els.push(mkRect(a,st,vars)); return; }
+      if(m=line.match(/^draw_healthbar\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=11)els.push(mkHealth(a,st,vars)); return; }
+      if(m=line.match(/^draw_circle(?:_colour|_color)?\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=4)els.push(mkCircle(a,st,vars)); return; }
+      if(m=line.match(/^draw_sprite_stretched(?:_ext)?\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=6)els.push(mkStretched(a,st,vars)); return; }
+      if(m=line.match(/^draw_sprite_part(?:_ext)?\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=8)els.push(mkPart(a,st,vars)); return; }
+      if(m=line.match(/^draw_sprite_ext\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=9)els.push(mkSprite(a,st,vars)); return; }
+      if(m=line.match(/^draw_sprite\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=4)els.push(mkSpriteS(a,st,vars)); return; }
+      if(m=line.match(/^draw_line_width\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=5)els.push(mkLine(a,evalNum(a[4],vars,2),st,vars)); return; }
+      if(m=line.match(/^draw_line\s*\((.+)\)$/)){ const a=splitArgs(m[1]); if(a.length>=4)els.push(mkLine(a,1,st,vars)); return; }
+      // variable tracking (var _x = expr   /   _x = expr)
+      if(m=line.match(/^var\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/)){ const r=evalExpr(m[2],vars); if(r.ok)vars[m[1]]=r.value; return; }
+      if(m=line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/)){ const r=evalExpr(m[2],vars); if(r.ok)vars[m[1]]=r.value; return; }
+      if(/^draw_/.test(line)){ skipped++; const nm=line.match(/^(draw_[a-z_]+)/); if(nm)skippedNames[nm[1]]=1; }
+    });
+    parseGML.skipped=skipped; parseGML.skippedNames=Object.keys(skippedNames);
+    return els;
+  }
+  function mkText(xe,ye,te,scale,st,vars){ const el=DEF.text(); uid++; el.text=stripStr(te); el.font=st.font; el.halign=st.halign; el.valign=st.valign; el.color=st.color; el.alpha=st.alpha; el.scale=scale; applyXY(el, parseAxis(xe,'width',vars), parseAxis(ye,'height',vars)); el.name=sanitize(el.text&&el.text[0]!=='['?('txt_'+el.text.slice(0,10)):('text_'+uid)); return el; }
+  function mkRect(a,st,vars){ const ax1=parseAxis(a[0],'width',vars),ay1=parseAxis(a[1],'height',vars),ax2=parseAxis(a[2],'width',vars),ay2=parseAxis(a[3],'height',vars); const el=DEF.rect(); uid++; applyXY(el,ax1,ay1); el.w=(ax1.ok&&ax2.ok)?Math.abs(Math.round(guiOf(ax2,'width')-guiOf(ax1,'width'))):160; el.h=(ay1.ok&&ay2.ok)?Math.abs(Math.round(guiOf(ay2,'height')-guiOf(ay1,'height'))):48; if(el.w<2)el.w=160; if(el.h<2)el.h=48; el.outline=/true/i.test(a[4]||''); el.color=st.color; el.alpha=st.alpha; el.name='rect_'+uid; return el; }
+  function mkSprite(a,st,vars){ const el=DEF.sprite(); uid++; el.mode='ext'; el.spr=a[0].trim(); el.frame=Math.round(evalNum(a[1],vars,0))||0; applyXY(el, parseAxis(a[2],'width',vars), parseAxis(a[3],'height',vars)); el.xscale=evalNum(a[4],vars,1)||1; el.yscale=evalNum(a[5],vars,1)||1; el.angle=evalNum(a[6],vars,0)||0; el.color=parseColor(a[7]); el.alpha=isNaN(evalNum(a[8],vars))?1:evalNum(a[8],vars); el.spriteId=linkSprite(el.spr); if(!el.spriteId)el._error=(el._error?el._error+' · ':'')+'sprite "'+el.spr+'" not in library'; el.name=el.spr||('sprite_'+uid); return el; }
+  function mkSpriteS(a,st,vars){ const el=DEF.sprite(); uid++; el.mode='ext'; el.spr=a[0].trim(); el.frame=Math.round(evalNum(a[1],vars,0))||0; applyXY(el, parseAxis(a[2],'width',vars), parseAxis(a[3],'height',vars)); el.spriteId=linkSprite(el.spr); if(!el.spriteId)el._error=(el._error?el._error+' · ':'')+'sprite "'+el.spr+'" not in library'; el.name=el.spr||('sprite_'+uid); return el; }
+  // draw_sprite_stretched(spr, sub, x, y, w, h)  /  _ext(..., col, alpha)
+  function mkStretched(a,st,vars){ const el=DEF.sprite(); uid++; el.mode='stretched'; el.spr=a[0].trim(); el.frame=Math.round(evalNum(a[1],vars,0))||0; applyXY(el, parseAxis(a[2],'width',vars), parseAxis(a[3],'height',vars)); el.w=Math.round(evalNum(a[4],vars,64))||64; el.h=Math.round(evalNum(a[5],vars,64))||64; if(el.w<1)el.w=64; if(el.h<1)el.h=64; if(a.length>=8){ el.color=parseColor(a[6]); el.alpha=isNaN(evalNum(a[7],vars))?1:evalNum(a[7],vars); } el.spriteId=linkSprite(el.spr); if(!el.spriteId)el._error=(el._error?el._error+' · ':'')+'sprite "'+el.spr+'" not in library'; el.name=el.spr||('sprite_'+uid); return el; }
+  // draw_sprite_part(spr, sub, left, top, w, h, x, y)  /  _ext(..., xs, ys, col, alpha)
+  function mkPart(a,st,vars){ const el=DEF.sprite(); uid++; el.mode='part'; el.spr=a[0].trim(); el.frame=Math.round(evalNum(a[1],vars,0))||0; el.sx=Math.round(evalNum(a[2],vars,0))||0; el.sy=Math.round(evalNum(a[3],vars,0))||0; el.sw=Math.round(evalNum(a[4],vars,32))||32; el.sh=Math.round(evalNum(a[5],vars,32))||32; applyXY(el, parseAxis(a[6],'width',vars), parseAxis(a[7],'height',vars)); if(a.length>=12){ el.xscale=evalNum(a[8],vars,1)||1; el.yscale=evalNum(a[9],vars,1)||1; el.color=parseColor(a[10]); el.alpha=isNaN(evalNum(a[11],vars))?1:evalNum(a[11],vars); } el.spriteId=linkSprite(el.spr); if(!el.spriteId)el._error=(el._error?el._error+' · ':'')+'sprite "'+el.spr+'" not in library'; el.name=el.spr||('sprite_'+uid); return el; }
+  function mkLine(a,width,st,vars){ const ax1=parseAxis(a[0],'width',vars),ay1=parseAxis(a[1],'height',vars),ax2=parseAxis(a[2],'width',vars),ay2=parseAxis(a[3],'height',vars); const el=DEF.line(); uid++; applyXY(el,ax1,ay1); el.dx=(ax1.ok&&ax2.ok)?Math.round(guiOf(ax2,'width')-guiOf(ax1,'width')):120; el.dy=(ay1.ok&&ay2.ok)?Math.round(guiOf(ay2,'height')-guiOf(ay1,'height')):0; el.width=width; el.color=st.color; el.alpha=st.alpha; el.name='line_'+uid; return el; }
+  function mkCircle(a,st,vars){ const el=DEF.circle(); uid++; applyXY(el, parseAxis(a[0],'width',vars), parseAxis(a[1],'height',vars)); const r=evalNum(a[2],vars); el.r=isNaN(r)?32:Math.max(1,Math.round(r)); el.outline=/true/i.test(a[a.length-1]||''); el.color=st.color; el.alpha=st.alpha; el.name='circle_'+uid; return el; }
+  function mkHealth(a,st,vars){ const ax1=parseAxis(a[0],'width',vars),ay1=parseAxis(a[1],'height',vars),ax2=parseAxis(a[2],'width',vars),ay2=parseAxis(a[3],'height',vars); const el=DEF.healthbar(); uid++; applyXY(el,ax1,ay1); el.w=(ax1.ok&&ax2.ok)?Math.abs(Math.round(guiOf(ax2,'width')-guiOf(ax1,'width'))):200; el.h=(ay1.ok&&ay2.ok)?Math.abs(Math.round(guiOf(ay2,'height')-guiOf(ay1,'height'))):16; if(el.w<2)el.w=200; if(el.h<2)el.h=16; const am=evalNum(a[4],vars); el.amount=isNaN(am)?100:Math.max(0,Math.min(100,am)); el.backColor=parseColor(a[5]); el.minColor=parseColor(a[6]); el.maxColor=parseColor(a[7]); const d=Math.round(evalNum(a[8],vars,0)); el.dir=isNaN(d)?0:d; el.showBack=!/false/i.test(a[9]||'true'); el.showBorder=!/false/i.test(a[10]||'true'); el.alpha=st.alpha; el.name='hpbar_'+uid; return el; }
+  function doImport(append){
+    const code=$('importIn').value; if(!code.trim())return;
+    const parsed=parseGML(code);
+    const stat=$('importStatus');
+    if(parsed.length===0){ stat.style.display='block'; stat.style.color='var(--red)'; stat.textContent='No drawable GUI calls found. Supported: text, rectangle, sprite (+ ext/stretched/part), line, circle, healthbar.'; return; }
+    pushHistory();
+    if(append) elements=elements.concat(parsed); else elements=parsed;
+    selected=elements.length-1; sync();
+    const errs=parsed.filter(e=>e._error).length;
+    let msg='Imported '+parsed.length+' element'+(parsed.length===1?'':'s')+'.';
+    if(errs) msg+=' '+errs+' need attention (shown red at 0,0).';
+    if(parseGML.skipped) msg+=' Skipped '+parseGML.skipped+' unsupported call'+(parseGML.skipped===1?'':'s')+' ('+parseGML.skippedNames.join(', ')+').';
+    stat.style.display='block'; stat.style.color = errs? 'var(--yellow)' : 'var(--accent2)'; stat.textContent=msg;
+  }
+  $('importBtn').addEventListener('click',()=>doImport(false));
+  $('importAppendBtn').addEventListener('click',()=>doImport(true));
+  $('importExampleBtn').addEventListener('click',()=>{ $('importIn').value=
+'var _gui_w = display_get_gui_width();\n'+
+'var _gui_h = display_get_gui_height();\n'+
+'var _scale = 2;\n'+
+'var _bar_w = 128 * _scale;\n'+
+'var _bar_h = 64 * _scale;\n'+
+'var _x = _gui_w/2 + 70;\n'+
+'var _y = _gui_h - 128;\n'+
+'\n'+
+'draw_set_halign(fa_center);\n'+
+'draw_set_valign(fa_middle);\n'+
+'draw_sprite_stretched(s_WeaponsBarGui, 0, _x - (_bar_w/4), _y - (_bar_h/4), _bar_w/2, _bar_h/2);\n'+
+'draw_text(_x + 34, _y + 18, "30");\n'+
+'\n'+
+'draw_healthbar(_gui_w/2 - 120, _gui_h - 40, _gui_w/2 - 8, _gui_h - 24, 75, c_black, c_red, c_lime, 0, true, true);'; });
+
+  $('copyBtn').addEventListener('click',()=>{ const t=$('out'); t.select(); navigator.clipboard.writeText(t.value).then(()=>{ const b=$('copyBtn'),o=b.textContent; b.textContent='Copied!'; setTimeout(()=>b.textContent=o,1200); }).catch(()=>document.execCommand('copy')); });
+
+  let lastNudge=0;
+  window.addEventListener('keydown',e=>{
+    const inField=document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA'||document.activeElement.tagName==='SELECT';
+    if((e.ctrlKey||e.metaKey)&&!inField){
+      if(e.key==='z'||e.key==='Z'){ e.preventDefault(); if(e.shiftKey)redo(); else undo(); return; }
+      if(e.key==='y'||e.key==='Y'){ e.preventDefault(); redo(); return; }
+      if((e.key==='d'||e.key==='D')&&selected>=0){ e.preventDefault(); $('dupBtn').click(); return; }
+    }
+    if(inField) return;
+    if((e.key==='Delete'||e.key==='Backspace')&&selected>=0){ pushHistory(); elements.splice(selected,1); if(selected>=elements.length)selected=elements.length-1; sync(); return; }
+    if(selected>=0&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+      e.preventDefault();
+      const el=elements[selected]; const step=e.shiftKey?10:1;
+      const now=Date.now();
+      if(now-lastNudge>600){ history.push(snapshot()); if(history.length>60)history.shift(); redoStack=[]; }
+      lastNudge=now;
+      if(e.key==='ArrowLeft')el.x-=step; else if(e.key==='ArrowRight')el.x+=step;
+      else if(e.key==='ArrowUp')el.y-=step; else el.y+=step;
+      sync();
+    }
+  });
+
+  // ---- init ----
+  const restored=load();
+  if(!restored){ elements.push(Object.assign(DEF.text(),{text:'Score: 0', anchorX:0.5, anchorY:0, x:0, y:16, halign:1, font:''})); uid++; selected=0; }
+  cv.style.touchAction='none';
+  window.addEventListener('resize',resize);
+  if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+  renderSpriteLib();
+  resize(); fitView(); sync();
+})();
+
+</script>
+</body>
+</html>
