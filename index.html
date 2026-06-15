@@ -832,7 +832,7 @@
     if(vis.length===0){ $('out').value='// pick a tool and click (or drag) on the screen to add GUI elements'; return; }
     const L=[]; L.push('// === Draw GUI ('+screen.w+' x '+screen.h+') ===');
     let lastFont=null, lastHalign=null, lastValign=null, lastCol=null, lastAlpha=null;
-    const setCol=c=>{ if(c!==lastCol){ L.push('draw_set_colour('+c+');'); lastCol=c; } };
+    const setCol=c=>{ if(c!==lastCol){ L.push('draw_set_color('+c+');'); lastCol=c; } };
     const setAlpha=a=>{ a=r2(a); if(a!==lastAlpha){ L.push('draw_set_alpha('+a+');'); lastAlpha=a; } };
     vis.forEach(el=>{
       const px=axisExpr(el.anchorX, el.x, 'width');
